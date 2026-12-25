@@ -4,6 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>팜리딩 - AI 손금 분석기</title>
+    <!-- PWA / 홈 화면 추가 설정 -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="팜리딩">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Noto Sans KR & Inter -->
@@ -113,6 +122,12 @@
                     <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
                     <span>재미로 보는 AI 관상·수상</span>
                 </div>
+                <button type="button" id="installAppBtn" onclick="triggerInstallApp()" class="hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-sm transition-all cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>앱 설치</span>
+                </button>
                 <button type="button" id="apiKeyHeaderBtn" onclick="openApiKeyModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 transition-colors cursor-pointer">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
@@ -584,6 +599,32 @@
                     저장하고 사용하기
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- iOS 홈 화면 추가 안내 모달 -->
+    <div id="iosInstallModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onclick="if (event.target === this) closeIosInstallModal()">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-blue-100 fade-in-up text-center">
+            <img src="/icons/apple-touch-icon.png" alt="팜리딩 아이콘" class="w-16 h-16 rounded-2xl mx-auto mb-3 shadow-md">
+            <h2 class="text-lg font-bold text-slate-900 mb-1">홈 화면에 팜리딩 추가</h2>
+            <p class="text-xs text-slate-500 mb-4 leading-relaxed">앱처럼 바로 실행할 수 있도록<br>홈 화면에 바로가기를 추가해 보세요.</p>
+            <ol class="text-left text-xs text-slate-700 bg-blue-50/70 border border-blue-100 rounded-2xl p-4 space-y-2.5 mb-5">
+                <li class="flex items-start gap-2">
+                    <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
+                    <span>브라우저 하단의 <strong>공유 버튼(□↑)</strong>을 눌러주세요.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
+                    <span>메뉴를 아래로 내려 <strong>홈 화면에 추가</strong>를 선택하세요.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">3</span>
+                    <span>우측 상단의 <strong>추가</strong>를 누르면 손바닥 아이콘이 생성됩니다!</span>
+                </li>
+            </ol>
+            <button type="button" onclick="closeIosInstallModal()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-sm font-semibold shadow-sm transition-all cursor-pointer">
+                확인
+            </button>
         </div>
     </div>
 
@@ -1397,6 +1438,74 @@
             document.getElementById('uploadSection').classList.remove('hidden');
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
+
+        // PWA 설치 및 서비스 워커 등록
+        let deferredInstallPrompt = null;
+
+        function isStandaloneMode() {
+            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        }
+
+        function isIosDevice() {
+            return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+        }
+
+        function updateInstallButtonUI() {
+            const btn = document.getElementById('installAppBtn');
+            if (!btn) return;
+            if (isStandaloneMode()) {
+                btn.classList.add('hidden');
+                return;
+            }
+            if (deferredInstallPrompt || isIosDevice()) {
+                btn.classList.remove('hidden');
+            }
+        }
+
+        async function triggerInstallApp() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                const { outcome } = await deferredInstallPrompt.userChoice;
+                deferredInstallPrompt = null;
+                if (outcome === 'accepted') {
+                    document.getElementById('installAppBtn').classList.add('hidden');
+                    showToast('홈 화면에 팜리딩 앱이 추가되었습니다!');
+                }
+                return;
+            }
+            if (isIosDevice()) {
+                document.getElementById('iosInstallModal').classList.remove('hidden');
+                return;
+            }
+            showToast('브라우저 메뉴에서 "홈 화면에 추가" 또는 "앱 설치"를 선택해 주세요.');
+        }
+
+        function closeIosInstallModal() {
+            document.getElementById('iosInstallModal').classList.add('hidden');
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            updateInstallButtonUI();
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            const btn = document.getElementById('installAppBtn');
+            if (btn) btn.classList.add('hidden');
+            showToast('팜리딩 앱 설치가 완료되었습니다!');
+        });
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch((err) => {
+                    console.error('ServiceWorker registration failed:', err);
+                });
+            });
+        }
+
+        updateInstallButtonUI();
     </script>
 </body>
 </html>

@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>팜리딩 - AI 손금 분석기</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            300: '#93c5fd',
+                            400: '#60a5fa',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 40px -10px rgba(37, 99, 235, 0.08)',
+                        'card': '0 4px 20px -2px rgba(30, 58, 138, 0.06)',
+                        'glow': '0 0 25px rgba(59, 130, 246, 0.25)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #f0f7ff 0%, #f8faff 50%, #eef2ff 100%);
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 스캔 로딩 애니메이션 */
+        @keyframes scanLine {
+            0% { top: 0%; opacity: 0; }
+            15% { opacity: 1; }
+            85% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+        .animate-scan {
+            animation: scanLine 2.2s ease-in-out infinite;
+        }
+
+        /* 부드러운 페이드 인 */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in-up {
+            animation: fadeInUp 0.5s ease-out forwards;
+        }
+
+        /* 드래그 오버 효과 */
+        .drag-active {
+            border-color: #2563eb !important;
+            background-color: #eff6ff !important;
+            transform: scale(1.01);
+        }
+
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #bfdbfe;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #60a5fa;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased flex flex-col">
+
+    <!-- 상단 헤더 -->
+    <header class="w-full bg-white/80 backdrop-blur-md border-b border-blue-100/70 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="resetApp()">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"></path>
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-bold text-lg tracking-tight bg-gradient-to-r from-blue-700 to-indigo-700 bg-clip-text text-transparent">팜리딩</span>
+                    <span class="hidden sm:inline-block ml-1.5 text-xs font-medium text-blue-500 bg-blue-50 px-2 py-0.5 rounded-full">AI 손금 분석기</span>
+                </div>
+            </div>
+            <div class="text-xs font-medium text-slate-500 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                <span>재미로 보는 AI 관상·수상</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+
+        <!-- 히어로 섹션 -->
+        <section id="heroSection" class="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-blue-700 text-xs font-semibold mb-4">
+                <svg class="w-3.5 h-3.5 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                </svg>
+                왼손(선천운) · 오른손(후천운) 정밀 비교
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight leading-snug mb-3">
+                손바닥에 담긴 <span class="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">나의 이야기</span>를<br class="sm:hidden"> AI로 읽어보세요
+            </h1>
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                가이드에 맞춰 왼손과 오른손을 촬영하거나 업로드하면<br class="hidden sm:inline"> 생명선, 두뇌선, 감정선, 운명선을 깔끔하게 분석해 드립니다.
+            </p>
+        </section>
+
+        <!-- 업로드 섹션 -->
+        <section id="uploadSection" class="fade-in-up">
+            <!-- 좌우 카드 컨테이너 -->
+            <div class="relative grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 items-stretch">
+
+                <!-- 왼손 카드 -->
+                <div id="leftCard" 
+                     class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-blue-100/80 transition-all duration-300 flex flex-col justify-between hover:shadow-soft"
+                     ondragover="handleDragOver(event, 'left')"
+                     ondragleave="handleDragLeave(event, 'left')"
+                     ondrop="handleDrop(event, 'left')">
+                    
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-bold tracking-wide">왼손 · 선천운</span>
+                        </div>
+                        <span class="text-xs text-slate-400 font-medium">타고난 기질</span>
+                    </div>
+
+                    <!-- 빈 상태 / 가이드 영역 -->
+                    <div id="leftEmpty" class="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-blue-200/80 rounded-2xl bg-blue-50/30 p-6 min-h-[260px] transition-colors">
+                        <!-- 왼손 SVG 가이드 (손바닥을 정면으로 보여줄 때 엄지가 왼쪽) -->
+                        <div class="relative w-32 h-36 mb-4 flex items-center justify-center text-blue-300">
+                            <svg class="w-full h-full drop-shadow-sm" viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <!-- 왼손바닥 윤곽 (엄지가 왼쪽) -->
+                                <path d="M96 66C96 60 88 60 88 66V38C88 32 78 32 78 38V62M78 30C78 23 66 23 66 30V58M66 26C66 19 54 19 54 26V58M54 34C54 27 42 27 42 34V74C42 74 30 60 22 63C15 66 18 76 26 84L38 102C44 112 48 122 48 132H86C86 118 96 102 96 84V66Z" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="#eff6ff" fill-opacity="0.7"/>
+                                <!-- 손금 힌트 선 -->
+                                <path d="M84 78C70 76 58 72 46 68" stroke="#93c5fd" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 3"/>
+                                <path d="M80 90C66 88 56 90 46 98" stroke="#93c5fd" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 3"/>
+                                <!-- 엄지 위치 강조 (왼쪽) -->
+                                <circle cx="24" cy="70" r="10" fill="#dbeafe" fill-opacity="0.8" stroke="#3b82f6" stroke-width="1.5"/>
+                                <text x="24" y="73" text-anchor="middle" fill="#1d4ed8" font-size="8" font-weight="bold">엄지</text>
+                            </svg>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700 mb-1">왼손바닥 사진을 올려주세요</p>
+                        <p class="text-xs text-slate-500 text-center mb-5">손바닥을 정면으로 보여줄 때<br><span class="text-blue-600 font-medium">엄지가 왼쪽</span>에 오게 찍어주세요</p>
+                        
+                        <div class="flex flex-wrap items-center justify-center gap-2.5 w-full">
+                            <button type="button" onclick="openCamera('left')" class="flex-1 min-w-[115px] py-2.5 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs sm:text-sm font-medium shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                카메라 촬영
+                            </button>
+                            <button type="button" onclick="triggerUpload('left')" class="flex-1 min-w-[115px] py-2.5 px-3 rounded-xl bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-xs sm:text-sm font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                앨범 업로드
+                            </button>
+                        </div>
+                        <input type="file" id="leftInput" accept="image/*" class="hidden" onchange="handleFileSelect(event, 'left')">
+                    </div>
+
+                    <!-- 미리보기 상태 -->
+                    <div id="leftPreviewBox" class="hidden flex-1 flex flex-col">
+                        <div class="relative rounded-2xl overflow-hidden bg-slate-100 aspect-[4/4.2] mb-4 border border-blue-100">
+                            <img id="leftPreviewImg" src="" alt="왼손 미리보기" class="w-full h-full object-cover">
+                            <div class="absolute bottom-2.5 left-2.5 bg-slate-900/60 backdrop-blur-sm text-white text-[11px] font-medium px-2.5 py-1 rounded-full">
+                                왼손 (선천운) 등록됨
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="openCamera('left')" class="flex-1 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition-colors">다시 촬영</button>
+                            <button type="button" onclick="triggerUpload('left')" class="flex-1 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition-colors">사진 변경</button>
+                            <button type="button" onclick="removeImage('left')" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition-colors">삭제</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 좌우 맞바꾸기 버튼 (데스크탑 중앙 플로팅 / 모바일 인라인) -->
+                <div class="flex md:hidden justify-center -my-3 z-10">
+                    <button type="button" onclick="swapHands()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-blue-200 text-blue-700 text-xs font-semibold shadow-sm hover:bg-blue-50 active:scale-95 transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path></svg>
+                        왼손 · 오른손 맞바꾸기
+                    </button>
+                </div>
+                <button type="button" onclick="swapHands()" title="왼손과 오른손 사진 맞바꾸기" class="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-blue-200 text-blue-600 shadow-soft items-center justify-center hover:bg-blue-600 hover:text-white hover:border-blue-600 active:scale-95 transition-all cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                </button>
+
+                <!-- 오른손 카드 -->
+                <div id="rightCard" 
+                     class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-indigo-100/80 transition-all duration-300 flex flex-col justify-between hover:shadow-soft"
+                     ondragover="handleDragOver(event, 'right')"
+                     ondragleave="handleDragLeave(event, 'right')"
+                     ondrop="handleDrop(event, 'right')">
+                    
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold tracking-wide">오른손 · 후천운</span>
+                        </div>
+                        <span class="text-xs text-slate-400 font-medium">현재와 미래</span>
+                    </div>
+
+                    <!-- 빈 상태 / 가이드 영역 -->
+                    <div id="rightEmpty" class="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-indigo-200/80 rounded-2xl bg-indigo-50/20 p-6 min-h-[260px] transition-colors">
+                        <!-- 오른손 SVG 가이드 (손바닥을 정면으로 보여줄 때 엄지가 오른쪽) -->
+                        <div class="relative w-32 h-36 mb-4 flex items-center justify-center text-indigo-300">
+                            <svg class="w-full h-full drop-shadow-sm" viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <!-- 오른손바닥 윤곽 (엄지가 오른쪽) -->
+                                <path d="M24 66C24 60 32 60 32 66V38C32 32 42 32 42 38V62M42 30C42 23 54 23 54 30V58M54 26C54 19 66 19 66 26V58M66 34C66 27 78 27 78 34V74C78 74 90 60 98 63C105 66 102 76 94 84L82 102C76 112 72 122 72 132H34C34 118 24 102 24 84V66Z" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="#eef2ff" fill-opacity="0.7"/>
+                                <!-- 손금 힌트 선 -->
+                                <path d="M36 78C50 76 62 72 74 68" stroke="#a5b4fc" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 3"/>
+                                <path d="M40 90C54 88 64 90 74 98" stroke="#a5b4fc" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 3"/>
+                                <!-- 엄지 위치 강조 (오른쪽) -->
+                                <circle cx="96" cy="70" r="10" fill="#e0e7ff" fill-opacity="0.8" stroke="#4f46e5" stroke-width="1.5"/>
+                                <text x="96" y="73" text-anchor="middle" fill="#3730a3" font-size="8" font-weight="bold">엄지</text>
+                            </svg>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700 mb-1">오른손바닥 사진을 올려주세요</p>
+                        <p class="text-xs text-slate-500 text-center mb-5">손바닥을 정면으로 보여줄 때<br><span class="text-indigo-600 font-medium">엄지가 오른쪽</span>에 오게 찍어주세요</p>
+                        
+                        <div class="flex flex-wrap items-center justify-center gap-2.5 w-full">
+                            <button type="button" onclick="openCamera('right')" class="flex-1 min-w-[115px] py-2.5 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs sm:text-sm font-medium shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                카메라 촬영
+                            </button>
+                            <button type="button" onclick="triggerUpload('right')" class="flex-1 min-w-[115px] py-2.5 px-3 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                앨범 업로드
+                            </button>
+                        </div>
+                        <input type="file" id="rightInput" accept="image/*" class="hidden" onchange="handleFileSelect(event, 'right')">
+                    </div>
+
+                    <!-- 미리보기 상태 -->
+                    <div id="rightPreviewBox" class="hidden flex-1 flex flex-col">
+                        <div class="relative rounded-2xl overflow-hidden bg-slate-100 aspect-[4/4.2] mb-4 border border-indigo-100">
+                            <img id="rightPreviewImg" src="" alt="오른손 미리보기" class="w-full h-full object-cover">
+                            <div class="absolute bottom-2.5 left-2.5 bg-slate-900/60 backdrop-blur-sm text-white text-[11px] font-medium px-2.5 py-1 rounded-full">
+                                오른손 (후천운) 등록됨
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="openCamera('right')" class="flex-1 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition-colors">다시 촬영</button>
+                            <button type="button" onclick="triggerUpload('right')" class="flex-1 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition-colors">사진 변경</button>
+                            <button type="button" onclick="removeImage('right')" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition-colors">삭제</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 촬영 팁 -->
+            <div class="mt-6 bg-white/70 border border-blue-100 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 text-xs text-slate-600">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">1</span>
+                    밝은 곳에서 그림자 없이 촬영
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">2</span>
+                    손가락을 자연스럽게 펴고 초점 맞추기
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">3</span>
+                    양손 모두 올리면 더 정확한 비교 가능
+                </div>
+            </div>
+
+            <!-- 분석 시작 버튼 -->
+            <div class="mt-8 text-center">
+                <button id="analyzeBtn" type="button" disabled onclick="startAnalysis()" 
+                        class="w-full sm:w-auto min-w-[260px] py-4 px-8 rounded-2xl font-bold text-base transition-all duration-300 flex items-center justify-center gap-2.5 mx-auto
+                               disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed disabled:shadow-none
+                               bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-glow active:scale-[0.98] cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
+                    </svg>
+                    <span>AI 손금 분석하기</span>
+                </button>
+                <p id="analyzeHint" class="text-xs text-slate-400 mt-3">왼손 또는 오른손 중 최소 1장의 사진을 업로드해 주세요.</p>
+            </div>
+        </section>
+
+        <!-- 로딩 섹션 -->
+        <section id="loadingSection" class="hidden py-12 sm:py-16 fade-in-up">
+            <div class="max-w-md mx-auto bg-white rounded-3xl p-8 shadow-soft border border-blue-100 text-center">
+                <div class="relative w-32 h-36 mx-auto mb-6 rounded-2xl bg-blue-50 border border-blue-200 overflow-hidden flex items-center justify-center">
+                    <!-- 스캔 라인 -->
+                    <div class="absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-blue-500 to-transparent shadow-[0_0_12px_#3b82f6] animate-scan"></div>
+                    <!-- 손 아이콘 -->
+                    <svg class="w-16 h-16 text-blue-500/70" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"></path>
+                    </svg>
+                </div>
+                <h2 class="text-lg font-bold text-slate-800 mb-2">손금을 꼼꼼히 읽어보고 있어요...</h2>
+                <p id="loadingSubtext" class="text-sm text-blue-600 font-medium animate-pulse">주요 삼대선과 손바닥의 기운을 분석 중입니다</p>
+            </div>
+        </section>
+
+        <!-- 결과 섹션 -->
+        <section id="resultSection" class="hidden fade-in-up space-y-6">
+            <!-- 상단 요약 카드 -->
+            <div class="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-3xl p-6 sm:p-8 text-white shadow-soft">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold">
+                        ✨ AI 손금 분석 리포트
+                    </span>
+                    <div id="resultHandBadges" class="flex gap-1.5"></div>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold mb-3">당신의 손금이 전하는 이야기</h2>
+                <p id="resOverall" class="text-blue-50 text-sm sm:text-base leading-relaxed"></p>
+            </div>
+
+            <!-- 4대 주요선 그리드 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- 생명선 -->
+                <div class="bg-white rounded-3xl p-6 shadow-card border border-blue-100/80">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-10 h-10 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">생명선</h3>
+                            <p class="text-xs text-slate-400">체력 · 건강 · 생활 에너지</p>
+                        </div>
+                    </div>
+                    <p id="resLife" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+                </div>
+
+                <!-- 두뇌선 -->
+                <div class="bg-white rounded-3xl p-6 shadow-card border border-blue-100/80">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">두뇌선</h3>
+                            <p class="text-xs text-slate-400">사고방식 · 재능 · 판단력</p>
+                        </div>
+                    </div>
+                    <p id="resHead" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+                </div>
+
+                <!-- 감정선 -->
+                <div class="bg-white rounded-3xl p-6 shadow-card border border-blue-100/80">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">감정선</h3>
+                            <p class="text-xs text-slate-400">감성 · 대인관계 · 애정운</p>
+                        </div>
+                    </div>
+                    <p id="resHeart" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+                </div>
+
+                <!-- 운명선 -->
+                <div class="bg-white rounded-3xl p-6 shadow-card border border-blue-100/80">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-10 h-10 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">운명선</h3>
+                            <p class="text-xs text-slate-400">직업 · 성취 · 삶의 흐름</p>
+                        </div>
+                    </div>
+                    <p id="resFate" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+                </div>
+            </div>
+
+            <!-- 총평 및 한 줄 조언 카드 -->
+            <div class="bg-white rounded-3xl p-6 sm:p-7 shadow-card border border-blue-100/80 text-center">
+                <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold mb-3">총평 및 한 줄 조언</span>
+                <p id="resSummary" class="text-sm sm:text-base text-slate-700 leading-relaxed font-medium mb-4 max-w-2xl mx-auto"></p>
+                <div class="inline-block bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-2xl px-5 py-3 text-sm text-blue-800 font-semibold">
+                    “<span id="resAdvice"></span>”
+                </div>
+            </div>
+
+            <!-- 액션 버튼 & 안내 -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                <button type="button" onclick="copyResult()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                    결과 텍스트 복사하기
+                </button>
+                <button type="button" onclick="resetApp()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    다시 보기
+                </button>
+            </div>
+
+            <p class="text-center text-xs text-slate-400 pt-2">
+                ※ AI 손금 분석 결과는 재미와 참고용으로 제공되며, 과학적·의학적 근거는 없습니다. 조명과 각도에 따라 결과가 달라질 수 있습니다.
+            </p>
+        </section>
+
+    </main>
+
+    <!-- 카메라 촬영 모달 -->
+    <div id="cameraModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col max-h-[95vh]">
+            <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span id="cameraBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700 shrink-0">왼손 촬영</span>
+                    <span class="text-xs sm:text-sm font-semibold text-slate-700 truncate">가이드에 손을 맞춰주세요</span>
+                </div>
+                <button type="button" onclick="closeCamera()" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 transition-colors cursor-pointer shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <!-- 카메라 상단 컨트롤 바: 전/후면 전환, 거울모드, 음성안내 -->
+            <div class="px-4 py-2 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="switchCamera()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-200 text-slate-700 font-medium flex items-center gap-1 transition-colors cursor-pointer">
+                        <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        <span id="facingLabel">후면 카메라</span>
+                    </button>
+                    <button type="button" id="mirrorToggleBtn" onclick="toggleMirror()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-blue-50 text-slate-700 font-medium flex items-center gap-1 transition-colors cursor-pointer">
+                        <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                        <span>거울모드 <strong id="mirrorStateText">OFF</strong></span>
+                    </button>
+                </div>
+                <button type="button" id="ttsToggleBtn" onclick="toggleTTS()" class="px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 font-medium flex items-center gap-1 transition-colors cursor-pointer">
+                    <span id="ttsIcon">🔊</span>
+                    <span>음성 안내</span>
+                </button>
+            </div>
+
+            <!-- 비디오 프리뷰 & SVG 오버레이 -->
+            <div class="relative bg-black aspect-[3/4] w-full overflow-hidden flex items-center justify-center">
+                <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover transition-transform duration-200"></video>
+                <canvas id="cameraCanvas" class="hidden"></canvas>
+                
+                <!-- 왼손 오버레이 (엄지가 왼쪽) -->
+                <svg id="camOverlayLeft" class="hidden absolute inset-0 w-4/5 h-4/5 m-auto pointer-events-none opacity-85" viewBox="0 0 120 140" fill="none">
+                    <path d="M96 66C96 60 88 60 88 66V38C88 32 78 32 78 38V62M78 30C78 23 66 23 66 30V58M66 26C66 19 54 19 54 26V58M54 34C54 27 42 27 42 34V74C42 74 30 60 22 63C15 66 18 76 26 84L38 102C44 112 48 122 48 132H86C86 118 96 102 96 84V66Z" stroke="#60a5fa" stroke-width="2.2" stroke-dasharray="4 4"/>
+                    <circle cx="24" cy="70" r="10" fill="#1e3a8a" fill-opacity="0.45" stroke="#93c5fd" stroke-width="1.5"/>
+                    <text x="24" y="73" text-anchor="middle" fill="#dbeafe" font-size="8" font-weight="bold">엄지</text>
+                </svg>
+
+                <!-- 오른손 오버레이 (엄지가 오른쪽) -->
+                <svg id="camOverlayRight" class="hidden absolute inset-0 w-4/5 h-4/5 m-auto pointer-events-none opacity-85" viewBox="0 0 120 140" fill="none">
+                    <path d="M24 66C24 60 32 60 32 66V38C32 32 42 32 42 38V62M42 30C42 23 54 23 54 30V58M54 26C54 19 66 19 66 26V58M66 34C66 27 78 27 78 34V74C78 74 90 60 98 63C105 66 102 76 94 84L82 102C76 112 72 122 72 132H34C34 118 24 102 24 84V66Z" stroke="#818cf8" stroke-width="2.2" stroke-dasharray="4 4"/>
+                    <circle cx="96" cy="70" r="10" fill="#312e81" fill-opacity="0.45" stroke="#a5b4fc" stroke-width="1.5"/>
+                    <text x="96" y="73" text-anchor="middle" fill="#e0e7ff" font-size="8" font-weight="bold">엄지</text>
+                </svg>
+
+                <!-- 음성 인식 대기 뱃지 -->
+                <div id="voiceListeningBadge" class="hidden absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-blue-600/90 backdrop-blur-sm text-white text-xs font-semibold flex items-center gap-2 shadow-lg">
+                    <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+                    <span>“찰칵” 또는 “찍어”라고 말하세요</span>
+                </div>
+
+                <!-- 카운트다운 오버레이 -->
+                <div id="countdownOverlay" class="hidden absolute inset-0 bg-slate-900/35 backdrop-blur-[1px] flex flex-col items-center justify-center pointer-events-none">
+                    <span id="countdownNumber" class="text-8xl font-extrabold text-white drop-shadow-[0_4px_20px_rgba(37,99,235,0.9)] animate-pulse">3</span>
+                    <span class="mt-2 text-sm font-semibold text-blue-100 bg-slate-900/60 px-3 py-1 rounded-full">흔들리지 않게 유지하세요</span>
+                </div>
+
+                <!-- 셔터 플래시 효과 -->
+                <div id="shutterFlash" class="hidden absolute inset-0 bg-white opacity-90 pointer-events-none transition-opacity duration-200"></div>
+            </div>
+
+            <!-- 하단 촬영 컨트롤 (타이머, 셔터, 음성 촬영) -->
+            <div class="p-4 bg-slate-50 space-y-3">
+                <!-- 타이머 & 음성 인식 토글 바 -->
+                <div class="flex items-center justify-between gap-2">
+                    <!-- 타이머 선택 -->
+                    <div class="inline-flex items-center bg-white border border-slate-200 rounded-xl p-0.5 text-xs font-semibold">
+                        <button type="button" onclick="setTimer(0)" data-timer="0" class="timer-btn px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-blue-700 transition-colors cursor-pointer">즉시</button>
+                        <button type="button" onclick="setTimer(3)" data-timer="3" class="timer-btn px-2.5 py-1.5 rounded-lg bg-blue-600 text-white shadow-sm transition-colors cursor-pointer">3초</button>
+                        <button type="button" onclick="setTimer(5)" data-timer="5" class="timer-btn px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-blue-700 transition-colors cursor-pointer">5초</button>
+                    </div>
+
+                    <!-- 음성 촬영 토글 -->
+                    <button type="button" id="voiceShutterBtn" onclick="toggleVoiceShutter()" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-blue-300 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer">
+                        <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
+                        <span id="voiceShutterLabel">음성 촬영</span>
+                    </button>
+                </div>
+
+                <!-- 셔터 버튼 -->
+                <div class="flex items-center justify-center">
+                    <button type="button" id="shutterBtn" onclick="triggerShutter()" class="w-16 h-16 rounded-full bg-white border-4 border-blue-500 p-1 shadow-lg hover:scale-105 active:scale-95 transition-transform flex items-center justify-center cursor-pointer">
+                        <div class="w-full h-full rounded-full bg-blue-600 flex items-center justify-center text-white text-[11px] font-bold">
+                            <span id="shutterBtnText">3초</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 / 메시지 박스 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+        <div id="toastMsg" class="bg-slate-800/95 backdrop-blur-sm text-white text-xs sm:text-sm font-medium px-5 py-3 rounded-2xl shadow-xl"></div>
+    </div>
+
+    <!-- 푸터 -->
+    <footer class="py-6 text-center text-xs text-slate-400">
+        © 2026 팜리딩 (PalmReading) · Gemini AI 기반 손금 분석 웹 앱
+    </footer>
+
+    <script>
+        // 앱 상태 관리
+        const state = {
+            left: null,  // { dataUrl, base64, mimeType }
+            right: null, // { dataUrl, base64, mimeType }
+            activeCameraHand: null,
+            mediaStream: null,
+            facingMode: 'environment', // 'environment' (후면) | 'user' (전면)
+            isMirrored: false,
+            timerSeconds: 3, // 기본 3초 (한 손 촬영 편의)
+            isCountingDown: false,
+            countdownTimerId: null,
+            ttsEnabled: true,
+            voiceShutterEnabled: false,
+            recognition: null,
+            lastResult: null
+        };
+
+        // 토스트 메시지 표시
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            toastMsg.textContent = message;
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-2');
+            }, 2800);
+        }
+
+        // 파일 업로드 창 트리거
+        function triggerUpload(hand) {
+            document.getElementById(hand + 'Input').click();
+        }
+
+        // 파일 선택 처리
+        function handleFileSelect(event, hand) {
+            const file = event.target.files[0];
+            if (file) {
+                processImageFile(file, hand);
+            }
+            event.target.value = '';
+        }
+
+        // 드래그 앤 드롭 처리
+        function handleDragOver(e, hand) {
+            e.preventDefault();
+            document.getElementById(hand + 'Empty').classList.add('drag-active');
+        }
+
+        function handleDragLeave(e, hand) {
+            e.preventDefault();
+            document.getElementById(hand + 'Empty').classList.remove('drag-active');
+        }
+
+        function handleDrop(e, hand) {
+            e.preventDefault();
+            document.getElementById(hand + 'Empty').classList.remove('drag-active');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                processImageFile(file, hand);
+            } else {
+                showToast('이미지 파일만 업로드할 수 있습니다.');
+            }
+        }
+
+        // 이미지 파일 리사이즈 및 Base64 변환
+        function processImageFile(file, hand) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const maxDim = 1024;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                    setHandImage(hand, dataUrl, 'image/jpeg');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 상태 및 UI에 이미지 반영
+        function setHandImage(hand, dataUrl, mimeType) {
+            const base64 = dataUrl.split(',')[1];
+            state[hand] = { dataUrl, base64, mimeType };
+
+            document.getElementById(hand + 'Empty').classList.add('hidden');
+            document.getElementById(hand + 'PreviewBox').classList.remove('hidden');
+            document.getElementById(hand + 'PreviewImg').src = dataUrl;
+
+            updateAnalyzeButton();
+        }
+
+        // 이미지 삭제
+        function removeImage(hand) {
+            state[hand] = null;
+            document.getElementById(hand + 'Empty').classList.remove('hidden');
+            document.getElementById(hand + 'PreviewBox').classList.add('hidden');
+            document.getElementById(hand + 'PreviewImg').src = '';
+            updateAnalyzeButton();
+        }
+
+        // 왼손·오른손 맞바꾸기
+        function swapHands() {
+            if (!state.left && !state.right) {
+                showToast('맞바꿀 사진이 아직 없습니다.');
+                return;
+            }
+            const temp = state.left;
+            state.left = state.right;
+            state.right = temp;
+
+            ['left', 'right'].forEach(hand => {
+                if (state[hand]) {
+                    document.getElementById(hand + 'Empty').classList.add('hidden');
+                    document.getElementById(hand + 'PreviewBox').classList.remove('hidden');
+                    document.getElementById(hand + 'PreviewImg').src = state[hand].dataUrl;
+                } else {
+                    document.getElementById(hand + 'Empty').classList.remove('hidden');
+                    document.getElementById(hand + 'PreviewBox').classList.add('hidden');
+                    document.getElementById(hand + 'PreviewImg').src = '';
+                }
+            });
+
+            showToast('왼손과 오른손 사진이 서로 바뀌었습니다.');
+        }
+
+        // 분석 버튼 활성화 상태 업데이트
+        function updateAnalyzeButton() {
+            const btn = document.getElementById('analyzeBtn');
+            const hint = document.getElementById('analyzeHint');
+            if (state.left && state.right) {
+                btn.disabled = false;
+                hint.textContent = '양손이 모두 등록되었습니다! 가장 정확한 분석을 받아보세요.';
+                hint.className = 'text-xs text-blue-600 font-medium mt-3';
+            } else if (state.left || state.right) {
+                btn.disabled = false;
+                hint.textContent = `${state.left ? '왼손' : '오른손'} 사진이 등록되었습니다. 바로 분석하거나 다른 손도 추가해 보세요.`;
+                hint.className = 'text-xs text-slate-500 mt-3';
+            } else {
+                btn.disabled = true;
+                hint.textContent = '왼손 또는 오른손 중 최소 1장의 사진을 업로드해 주세요.';
+                hint.className = 'text-xs text-slate-400 mt-3';
+            }
+        }
+
+        // 카메라 모달 열기 (WebRTC)
+        async function openCamera(hand) {
+            state.activeCameraHand = hand;
+            const modal = document.getElementById('cameraModal');
+            const badge = document.getElementById('cameraBadge');
+            const overlayLeft = document.getElementById('camOverlayLeft');
+            const overlayRight = document.getElementById('camOverlayRight');
+
+            if (hand === 'left') {
+                badge.textContent = '왼손 촬영';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 shrink-0';
+                overlayLeft.classList.remove('hidden');
+                overlayRight.classList.add('hidden');
+            } else {
+                badge.textContent = '오른손 촬영';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 shrink-0';
+                overlayRight.classList.remove('hidden');
+                overlayLeft.classList.add('hidden');
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('이 브라우저에서는 카메라를 직접 열 수 없어 앨범 업로드를 엽니다.');
+                triggerUpload(hand);
+                return;
+            }
+
+            modal.classList.remove('hidden');
+            updateTimerUI();
+            await startCameraStream();
+        }
+
+        // 카메라 스트림 시작 (전/후면 전환 공용)
+        async function startCameraStream() {
+            if (state.mediaStream) {
+                state.mediaStream.getTracks().forEach(track => track.stop());
+                state.mediaStream = null;
+            }
+
+            // 전면 카메라는 기본 거울모드 ON, 후면 카메라는 OFF
+            state.isMirrored = (state.facingMode === 'user');
+            applyMirrorUI();
+
+            document.getElementById('facingLabel').textContent =
+                state.facingMode === 'user' ? '전면 카메라' : '후면 카메라';
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: state.facingMode },
+                    audio: false
+                });
+                state.mediaStream = stream;
+                const video = document.getElementById('cameraVideo');
+                video.srcObject = stream;
+            } catch (err) {
+                closeCamera();
+                showToast('카메라 권한이 없어 앨범 업로드로 전환합니다.');
+                triggerUpload(state.activeCameraHand);
+            }
+        }
+
+        // 전/후면 카메라 전환
+        async function switchCamera() {
+            if (state.isCountingDown) return;
+            state.facingMode = (state.facingMode === 'environment') ? 'user' : 'environment';
+            await startCameraStream();
+        }
+
+        // 거울모드 토글
+        function toggleMirror() {
+            state.isMirrored = !state.isMirrored;
+            applyMirrorUI();
+        }
+
+        function applyMirrorUI() {
+            const video = document.getElementById('cameraVideo');
+            const mirrorStateText = document.getElementById('mirrorStateText');
+            const mirrorBtn = document.getElementById('mirrorToggleBtn');
+
+            video.style.transform = state.isMirrored ? 'scaleX(-1)' : 'scaleX(1)';
+            mirrorStateText.textContent = state.isMirrored ? 'ON' : 'OFF';
+
+            if (state.isMirrored) {
+                mirrorBtn.classList.add('bg-indigo-50', 'border-indigo-300', 'text-indigo-700');
+                mirrorBtn.classList.remove('bg-white', 'border-slate-200', 'text-slate-700');
+            } else {
+                mirrorBtn.classList.remove('bg-indigo-50', 'border-indigo-300', 'text-indigo-700');
+                mirrorBtn.classList.add('bg-white', 'border-slate-200', 'text-slate-700');
+            }
+        }
+
+        // 음성 안내(TTS) 토글 및 발화 헬퍼
+        function toggleTTS() {
+            state.ttsEnabled = !state.ttsEnabled;
+            const btn = document.getElementById('ttsToggleBtn');
+            const icon = document.getElementById('ttsIcon');
+            icon.textContent = state.ttsEnabled ? '🔊' : '🔇';
+            if (state.ttsEnabled) {
+                btn.className = 'px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 font-medium flex items-center gap-1 transition-colors cursor-pointer';
+            } else {
+                btn.className = 'px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-400 font-medium flex items-center gap-1 transition-colors cursor-pointer';
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            }
+        }
+
+        function speakCue(text) {
+            if (!state.ttsEnabled || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'ko-KR';
+                utter.rate = 1.15;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {
+                // TTS 실패 시 무시
+            }
+        }
+
+        // 짧은 비프음 (Web Audio API)
+        function playBeep(freq = 880, duration = 0.09) {
+            if (!state.ttsEnabled) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.value = 0.08;
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            } catch (e) {
+                // 오디오 컨텍스트 제한 시 무시
+            }
+        }
+
+        // 타이머 설정
+        function setTimer(sec) {
+            if (state.isCountingDown) return;
+            state.timerSeconds = sec;
+            updateTimerUI();
+        }
+
+        function updateTimerUI() {
+            document.querySelectorAll('.timer-btn').forEach(btn => {
+                const val = Number(btn.dataset.timer);
+                if (val === state.timerSeconds) {
+                    btn.className = 'timer-btn px-2.5 py-1.5 rounded-lg bg-blue-600 text-white shadow-sm transition-colors cursor-pointer';
+                } else {
+                    btn.className = 'timer-btn px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-blue-700 transition-colors cursor-pointer';
+                }
+            });
+            document.getElementById('shutterBtnText').textContent = state.timerSeconds === 0 ? '촬영' : `${state.timerSeconds}초`;
+        }
+
+        // 셔터 실행 (즉시 또는 타이머 카운트다운)
+        function triggerShutter() {
+            if (state.isCountingDown) {
+                cancelCountdown();
+                return;
+            }
+            if (state.timerSeconds === 0) {
+                playBeep(1100, 0.12);
+                speakCue('촬영합니다');
+                capturePhoto();
+                return;
+            }
+            startCountdown(state.timerSeconds);
+        }
+
+        function startCountdown(seconds) {
+            state.isCountingDown = true;
+            let remaining = seconds;
+            const overlay = document.getElementById('countdownOverlay');
+            const numEl = document.getElementById('countdownNumber');
+            overlay.classList.remove('hidden');
+
+            const tick = () => {
+                numEl.textContent = remaining;
+                playBeep(880, 0.08);
+                speakCue(String(remaining));
+
+                if (remaining <= 0) {
+                    clearInterval(state.countdownTimerId);
+                    state.countdownTimerId = null;
+                    state.isCountingDown = false;
+                    overlay.classList.add('hidden');
+                    playBeep(1200, 0.15);
+                    speakCue('촬영합니다');
+                    capturePhoto();
+                    return;
+                }
+                remaining -= 1;
+            };
+
+            tick();
+            state.countdownTimerId = setInterval(tick, 1000);
+        }
+
+        function cancelCountdown() {
+            if (state.countdownTimerId) {
+                clearInterval(state.countdownTimerId);
+                state.countdownTimerId = null;
+            }
+            state.isCountingDown = false;
+            document.getElementById('countdownOverlay').classList.add('hidden');
+        }
+
+        // 음성 인식(STT) 자동 셔터 토글
+        function toggleVoiceShutter() {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                showToast('이 브라우저는 음성 인식을 지원하지 않습니다. 타이머 촬영을 이용해 주세요.');
+                return;
+            }
+
+            if (state.voiceShutterEnabled) {
+                stopVoiceShutter();
+            } else {
+                startVoiceShutter(SpeechRec);
+            }
+        }
+
+        function startVoiceShutter(SpeechRec) {
+            try {
+                const rec = new SpeechRec();
+                rec.lang = 'ko-KR';
+                rec.continuous = true;
+                rec.interimResults = true;
+
+                rec.onresult = (event) => {
+                    if (state.isCountingDown) return;
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        const transcript = event.results[i][0].transcript.trim();
+                        if (/찰칵|찍어|촬영|스마일/.test(transcript)) {
+                            triggerShutter();
+                            break;
+                        }
+                    }
+                };
+
+                rec.onerror = () => {
+                    stopVoiceShutter();
+                    showToast('음성 인식에 실패했습니다. 마이크 권한을 확인해 주세요.');
+                };
+
+                rec.onend = () => {
+                    if (state.voiceShutterEnabled && !document.getElementById('cameraModal').classList.contains('hidden')) {
+                        try { rec.start(); } catch (e) {}
+                    }
+                };
+
+                rec.start();
+                state.recognition = rec;
+                state.voiceShutterEnabled = true;
+
+                document.getElementById('voiceListeningBadge').classList.remove('hidden');
+                const btn = document.getElementById('voiceShutterBtn');
+                btn.className = 'px-3 py-1.5 rounded-xl bg-blue-600 border border-blue-600 text-white text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm';
+                document.getElementById('voiceShutterLabel').textContent = '음성 대기 중';
+            } catch (e) {
+                showToast('음성 촬영을 시작할 수 없습니다. 타이머 촬영을 이용해 주세요.');
+            }
+        }
+
+        function stopVoiceShutter() {
+            state.voiceShutterEnabled = false;
+            if (state.recognition) {
+                try { state.recognition.stop(); } catch (e) {}
+                state.recognition = null;
+            }
+            document.getElementById('voiceListeningBadge').classList.add('hidden');
+            const btn = document.getElementById('voiceShutterBtn');
+            btn.className = 'px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-blue-300 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer';
+            document.getElementById('voiceShutterLabel').textContent = '음성 촬영';
+        }
+
+        // 카메라 촬영 (거울모드 상태에 맞춰 저장 이미지도 좌우 반전 반영)
+        function capturePhoto() {
+            const video = document.getElementById('cameraVideo');
+            const canvas = document.getElementById('cameraCanvas');
+            if (!video.videoWidth) return;
+
+            // 셔터 플래시 효과
+            const flash = document.getElementById('shutterFlash');
+            flash.classList.remove('hidden');
+            setTimeout(() => flash.classList.add('hidden'), 180);
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+
+            if (state.isMirrored) {
+                ctx.translate(canvas.width, 0);
+                ctx.scale(-1, 1);
+            }
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            
+            setHandImage(state.activeCameraHand, dataUrl, 'image/jpeg');
+            setTimeout(() => {
+                closeCamera();
+                showToast(`${state.activeCameraHand === 'left' ? '왼손' : '오른손'} 사진이 촬영되었습니다.`);
+            }, 220);
+        }
+
+        // 카메라 모달 닫기
+        function closeCamera() {
+            cancelCountdown();
+            stopVoiceShutter();
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            if (state.mediaStream) {
+                state.mediaStream.getTracks().forEach(track => track.stop());
+                state.mediaStream = null;
+            }
+            document.getElementById('cameraModal').classList.add('hidden');
+        }
+
+        // 지수 백오프 fetch 헬퍼
+        async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+            try {
+                const res = await fetch(url, options);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return await res.json();
+            } catch (err) {
+                if (retries > 0) {
+                    await new Promise(r => setTimeout(r, delay));
+                    return fetchWithBackoff(url, options, retries - 1, delay * 2);
+                }
+                throw err;
+            }
+        }
+
+        // Gemini API 손금 분석 시작
+        async function startAnalysis() {
+            if (!state.left && !state.right) return;
+
+            document.getElementById('uploadSection').classList.add('hidden');
+            document.getElementById('heroSection').classList.add('hidden');
+            document.getElementById('loadingSection').classList.remove('hidden');
+
+            const loadingTexts = [
+                '손바닥의 전체적인 인상과 기운을 살피고 있어요...',
+                '생명선과 두뇌선의 흐름을 따라가고 있어요...',
+                '감정선과 운명선의 조화를 분석하는 중이에요...',
+                '분석 리포트를 깔끔하게 정리하고 있어요...'
+            ];
+            let textIdx = 0;
+            const textInterval = setInterval(() => {
+                textIdx = (textIdx + 1) % loadingTexts.length;
+                document.getElementById('loadingSubtext').textContent = loadingTexts[textIdx];
+            }, 2200);
+
+            try {
+                const parts = [];
+                let promptText = `당신은 친절하고 통찰력 있는 손금(수상) 전문가입니다. 아래에 제공된 손바닥 사진을 자세히 관찰하고 한국어로 재미있고 따뜻하게 손금을 풀이해 주세요.\n`;
+                
+                if (state.left && state.right) {
+                    promptText += `첫 번째 사진은 왼손(타고난 기질, 선천운)이고, 두 번째 사진은 오른손(살아가며 만들어가는 현재와 미래, 후천운)입니다. 두 손의 공통점과 차이점을 비교하며 설명해 주세요.\n`;
+                } else if (state.left) {
+                    promptText += `제공된 사진은 왼손(타고난 기질, 선천운)입니다.\n`;
+                } else {
+                    promptText += `제공된 사진은 오른손(살아가며 만들어가는 현재와 미래, 후천운)입니다.\n`;
+                }
+
+                promptText += `반드시 다음 JSON 스키마에 맞춰 응답해 주세요. 각 항목은 너무 짧지 않게 2~4문장으로 구체적이고 긍정적으로 작성하세요.`;
+
+                parts.push({ text: promptText });
+
+                if (state.left) {
+                    parts.push({
+                        inlineData: {
+                            mimeType: state.left.mimeType,
+                            data: state.left.base64
+                        }
+                    });
+                }
+                if (state.right) {
+                    parts.push({
+                        inlineData: {
+                            mimeType: state.right.mimeType,
+                            data: state.right.base64
+                        }
+                    });
+                }
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{ role: 'user', parts: parts }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                overall: { type: "STRING", description: "전체적인 손 모양과 인상" },
+                                lifeLine: { type: "STRING", description: "생명선 분석" },
+                                headLine: { type: "STRING", description: "두뇌선 분석" },
+                                heartLine: { type: "STRING", description: "감정선 분석" },
+                                fateLine: { type: "STRING", description: "운명선 분석" },
+                                summary: { type: "STRING", description: "총평" },
+                                advice: { type: "STRING", description: "짧은 한 줄 조언" }
+                            },
+                            required: ["overall", "lifeLine", "headLine", "heartLine", "fateLine", "summary", "advice"]
+                        }
+                    }
+                };
+
+                const result = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error('응답을 받지 못했습니다.');
+
+                const parsed = JSON.parse(rawText);
+                state.lastResult = parsed;
+                renderResult(parsed);
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById('loadingSection').classList.add('hidden');
+                document.getElementById('uploadSection').classList.remove('hidden');
+                document.getElementById('heroSection').classList.remove('hidden');
+                showToast('분석 중 일시적인 오류가 발생했습니다. 다시 시도해 주세요.');
+            } finally {
+                clearInterval(textInterval);
+            }
+        }
+
+        // 결과 렌더링
+        function renderResult(data) {
+            document.getElementById('loadingSection').classList.add('hidden');
+            document.getElementById('resultSection').classList.remove('hidden');
+
+            const badges = document.getElementById('resultHandBadges');
+            badges.innerHTML = '';
+            if (state.left) {
+                badges.innerHTML += `<span class="px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-medium">왼손(선천운)</span>`;
+            }
+            if (state.right) {
+                badges.innerHTML += `<span class="px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-medium">오른손(후천운)</span>`;
+            }
+
+            document.getElementById('resOverall').textContent = data.overall;
+            document.getElementById('resLife').textContent = data.lifeLine;
+            document.getElementById('resHead').textContent = data.headLine;
+            document.getElementById('resHeart').textContent = data.heartLine;
+            document.getElementById('resFate').textContent = data.fateLine;
+            document.getElementById('resSummary').textContent = data.summary;
+            document.getElementById('resAdvice').textContent = data.advice;
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 결과 복사 (document.execCommand 사용)
+        function copyResult() {
+            if (!state.lastResult) return;
+            const d = state.lastResult;
+            const text = `[팜리딩 AI 손금 분석 결과]\n\n` +
+                         `● 전체 인상\n${d.overall}\n\n` +
+                         `● 생명선\n${d.lifeLine}\n\n` +
+                         `● 두뇌선\n${d.headLine}\n\n` +
+                         `● 감정선\n${d.heartLine}\n\n` +
+                         `● 운명선\n${d.fateLine}\n\n` +
+                         `● 총평\n${d.summary}\n\n` +
+                         `● 한 줄 조언: "${d.advice}"`;
+
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('분석 결과가 클립보드에 복사되었습니다.');
+            } catch (e) {
+                showToast('복사에 실패했습니다.');
+            }
+            document.body.removeChild(ta);
+        }
+
+        // 앱 초기화 (다시 보기)
+        function resetApp() {
+            removeImage('left');
+            removeImage('right');
+            state.lastResult = null;
+            document.getElementById('resultSection').classList.add('hidden');
+            document.getElementById('loadingSection').classList.add('hidden');
+            document.getElementById('heroSection').classList.remove('hidden');
+            document.getElementById('uploadSection').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>

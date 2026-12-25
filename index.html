@@ -108,9 +108,17 @@
                     <span class="hidden sm:inline-block ml-1.5 text-xs font-medium text-blue-500 bg-blue-50 px-2 py-0.5 rounded-full">AI 손금 분석기</span>
                 </div>
             </div>
-            <div class="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
-                <span>재미로 보는 AI 관상·수상</span>
+            <div class="flex items-center gap-2.5">
+                <div class="hidden sm:flex text-xs font-medium text-slate-500 items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                    <span>재미로 보는 AI 관상·수상</span>
+                </div>
+                <button type="button" id="apiKeyHeaderBtn" onclick="openApiKeyModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 transition-colors cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
+                    </svg>
+                    <span id="apiKeyHeaderText">API 키 설정</span>
+                </button>
             </div>
         </div>
     </header>
@@ -513,6 +521,68 @@
                         </div>
                     </button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API 키 설정 모달 (하이브리드 BYOK) -->
+    <div id="apiKeyModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onclick="if (event.target === this) closeApiKeyModal()">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-blue-100 fade-in-up">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Gemini API 키 설정</h2>
+                    <p class="text-xs text-slate-500 mt-1">기본은 무료 서버로 분석되며, 한도 초과 시 본인 키로 계속 이용할 수 있어요.</p>
+                </div>
+                <button type="button" onclick="closeApiKeyModal()" aria-label="닫기" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 상황별 안내 배너 (한도 초과 / 서버 키 미설정 등) -->
+            <div id="apiKeyNotice" class="hidden mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs leading-relaxed"></div>
+
+            <div class="mb-4">
+                <label for="userApiKeyInput" class="block text-xs font-semibold text-slate-700 mb-1.5">내 Gemini API 키 (선택)</label>
+                <div class="relative">
+                    <input type="password" id="userApiKeyInput" placeholder="AIza..." autocomplete="off"
+                           class="w-full pr-16 pl-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all">
+                    <button type="button" id="toggleApiKeyVisBtn" onclick="toggleApiKeyVisibility()"
+                            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-500 hover:text-blue-600 px-1.5 py-1 rounded-lg cursor-pointer">
+                        표시
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
+                    입력한 키는 서버로 전송되지 않고 <strong class="text-slate-600">현재 브라우저에만 저장</strong>됩니다.
+                </p>
+            </div>
+
+            <div class="mb-5 p-3.5 rounded-2xl bg-blue-50/70 border border-blue-100 text-xs text-slate-600 leading-relaxed">
+                <div class="font-semibold text-blue-800 mb-1">무료 API 키 발급 방법</div>
+                <ol class="list-decimal list-inside space-y-0.5 text-[11px]">
+                    <li>Google AI Studio에 로그인</li>
+                    <li>API 키 만들기 버튼 클릭 후 복사</li>
+                    <li>위 입력란에 붙여넣고 저장</li>
+                </ol>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1 mt-2 text-xs font-semibold text-blue-600 hover:text-blue-800 underline underline-offset-2">
+                    Google AI Studio에서 무료 키 발급받기
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                    </svg>
+                </a>
+            </div>
+
+            <div class="flex gap-2">
+                <button type="button" onclick="clearUserApiKey()" id="clearApiKeyBtn"
+                        class="hidden py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer">
+                    무료 모드로 전환
+                </button>
+                <button type="button" onclick="saveUserApiKey()"
+                        class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer">
+                    저장하고 사용하기
+                </button>
             </div>
         </div>
     </div>
@@ -1011,14 +1081,117 @@
             document.getElementById('cameraModal').classList.add('hidden');
         }
 
-        // 지수 백오프 fetch 헬퍼
-        async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+        // BYOK(본인 API 키) 저장소 키
+        const USER_API_KEY_STORAGE = 'palm_reading_gemini_api_key';
+
+        function getUserApiKey() {
+            try {
+                return (localStorage.getItem(USER_API_KEY_STORAGE) || '').trim();
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function updateApiKeyHeaderUI() {
+            const btn = document.getElementById('apiKeyHeaderBtn');
+            const label = document.getElementById('apiKeyHeaderText');
+            const clearBtn = document.getElementById('clearApiKeyBtn');
+            const hasKey = Boolean(getUserApiKey());
+
+            if (hasKey) {
+                btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer';
+                label.textContent = '내 키 사용 중';
+                if (clearBtn) clearBtn.classList.remove('hidden');
+            } else {
+                btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 transition-colors cursor-pointer';
+                label.textContent = 'API 키 설정';
+                if (clearBtn) clearBtn.classList.add('hidden');
+            }
+        }
+
+        function openApiKeyModal(noticeMessage = '') {
+            const modal = document.getElementById('apiKeyModal');
+            const input = document.getElementById('userApiKeyInput');
+            const notice = document.getElementById('apiKeyNotice');
+            input.value = getUserApiKey();
+            input.type = 'password';
+            document.getElementById('toggleApiKeyVisBtn').textContent = '표시';
+
+            if (noticeMessage) {
+                notice.textContent = noticeMessage;
+                notice.classList.remove('hidden');
+            } else {
+                notice.classList.add('hidden');
+                notice.textContent = '';
+            }
+
+            updateApiKeyHeaderUI();
+            modal.classList.remove('hidden');
+        }
+
+        function closeApiKeyModal() {
+            document.getElementById('apiKeyModal').classList.add('hidden');
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('userApiKeyInput');
+            const btn = document.getElementById('toggleApiKeyVisBtn');
+            if (input.type === 'password') {
+                input.type = 'text';
+                btn.textContent = '숨김';
+            } else {
+                input.type = 'password';
+                btn.textContent = '표시';
+            }
+        }
+
+        function saveUserApiKey() {
+            const input = document.getElementById('userApiKeyInput');
+            const key = input.value.trim();
+            if (!key) {
+                clearUserApiKey();
+                return;
+            }
+            try {
+                localStorage.setItem(USER_API_KEY_STORAGE, key);
+                updateApiKeyHeaderUI();
+                closeApiKeyModal();
+                showToast('내 Gemini API 키가 저장되었습니다. 이제 바로 분석해 보세요!');
+            } catch (e) {
+                showToast('브라우저 저장소에 접근할 수 없습니다.');
+            }
+        }
+
+        function clearUserApiKey() {
+            try {
+                localStorage.removeItem(USER_API_KEY_STORAGE);
+            } catch (e) {}
+            document.getElementById('userApiKeyInput').value = '';
+            updateApiKeyHeaderUI();
+            closeApiKeyModal();
+            showToast('무료 서버 분석 모드로 전환되었습니다.');
+        }
+
+        // 페이지 로드 시 헤더 API 키 상태 반영
+        updateApiKeyHeaderUI();
+
+        // 지수 백오프 fetch 헬퍼 (4xx / 429 / 503 오류는 재시도하지 않고 즉시 반환)
+        async function fetchWithBackoff(url, options, retries = 2, delay = 1000) {
             try {
                 const res = await fetch(url, options);
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                return await res.json();
+                const contentType = res.headers.get('content-type') || '';
+                const data = contentType.includes('application/json') ? await res.json().catch(() => null) : null;
+
+                if (!res.ok) {
+                    const err = new Error(data?.message || `HTTP ${res.status}`);
+                    err.status = res.status;
+                    err.data = data;
+                    throw err;
+                }
+                return data;
             } catch (err) {
-                if (retries > 0) {
+                const nonRetryable = err.status && ((err.status >= 400 && err.status < 500) || err.status === 503);
+                if (!nonRetryable && retries > 0) {
                     await new Promise(r => setTimeout(r, delay));
                     return fetchWithBackoff(url, options, retries - 1, delay * 2);
                 }
@@ -1026,7 +1199,76 @@
             }
         }
 
-        // Gemini API 손금 분석 시작
+        // 본인 API 키로 직접 Gemini 호출
+        async function analyzeWithUserKey(apiKey) {
+            const parts = [];
+            let promptText = `당신은 친절하고 통찰력 있는 손금(수상) 전문가입니다. 아래에 제공된 손바닥 사진을 자세히 관찰하고 한국어로 재미있고 따뜻하게 손금을 풀이해 주세요.\n`;
+
+            if (state.left && state.right) {
+                promptText += `첫 번째 사진은 왼손(타고난 기질, 선천운)이고, 두 번째 사진은 오른손(살아가며 만들어가는 현재와 미래, 후천운)입니다. 두 손의 공통점과 차이점을 비교하며 설명해 주세요.\n`;
+            } else if (state.left) {
+                promptText += `제공된 사진은 왼손(타고난 기질, 선천운)입니다.\n`;
+            } else {
+                promptText += `제공된 사진은 오른손(살아가며 만들어가는 현재와 미래, 후천운)입니다.\n`;
+            }
+            promptText += `반드시 다음 JSON 스키마에 맞춰 응답해 주세요. 각 항목은 너무 짧지 않게 2~4문장으로 구체적이고 긍정적으로 작성하세요.`;
+
+            parts.push({ text: promptText });
+            if (state.left) {
+                parts.push({ inlineData: { mimeType: state.left.mimeType, data: state.left.base64 } });
+            }
+            if (state.right) {
+                parts.push({ inlineData: { mimeType: state.right.mimeType, data: state.right.base64 } });
+            }
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const payload = {
+                contents: [{ role: 'user', parts }],
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'OBJECT',
+                        properties: {
+                            overall: { type: 'STRING', description: '전체적인 손 모양과 인상' },
+                            lifeLine: { type: 'STRING', description: '생명선 분석' },
+                            headLine: { type: 'STRING', description: '두뇌선 분석' },
+                            heartLine: { type: 'STRING', description: '감정선 분석' },
+                            fateLine: { type: 'STRING', description: '운명선 분석' },
+                            summary: { type: 'STRING', description: '총평' },
+                            advice: { type: 'STRING', description: '짧은 한 줄 조언' }
+                        },
+                        required: ['overall', 'lifeLine', 'headLine', 'heartLine', 'fateLine', 'summary', 'advice']
+                    }
+                }
+            };
+
+            const result = await fetchWithBackoff(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) throw new Error('응답을 받지 못했습니다.');
+            return JSON.parse(rawText);
+        }
+
+        // Vercel 서버리스 프록시(/api/analyze)를 통한 무료 분석 호출
+        async function analyzeWithProxy() {
+            const payload = {
+                left: state.left ? { base64: state.left.base64, mimeType: state.left.mimeType } : null,
+                right: state.right ? { base64: state.right.base64, mimeType: state.right.mimeType } : null
+            };
+            const result = await fetchWithBackoff('/api/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!result?.data) throw new Error('응답을 받지 못했습니다.');
+            return result;
+        }
+
+        // 손금 분석 시작 (하이브리드: 본인 키가 있으면 직접 호출, 없으면 무료 서버 프록시)
         async function startAnalysis() {
             if (!state.left && !state.right) return;
 
@@ -1046,72 +1288,20 @@
                 document.getElementById('loadingSubtext').textContent = loadingTexts[textIdx];
             }, 2200);
 
+            const userApiKey = getUserApiKey();
+
             try {
-                const parts = [];
-                let promptText = `당신은 친절하고 통찰력 있는 손금(수상) 전문가입니다. 아래에 제공된 손바닥 사진을 자세히 관찰하고 한국어로 재미있고 따뜻하게 손금을 풀이해 주세요.\n`;
-                
-                if (state.left && state.right) {
-                    promptText += `첫 번째 사진은 왼손(타고난 기질, 선천운)이고, 두 번째 사진은 오른손(살아가며 만들어가는 현재와 미래, 후천운)입니다. 두 손의 공통점과 차이점을 비교하며 설명해 주세요.\n`;
-                } else if (state.left) {
-                    promptText += `제공된 사진은 왼손(타고난 기질, 선천운)입니다.\n`;
+                let parsed;
+                if (userApiKey) {
+                    parsed = await analyzeWithUserKey(userApiKey);
                 } else {
-                    promptText += `제공된 사진은 오른손(살아가며 만들어가는 현재와 미래, 후천운)입니다.\n`;
-                }
-
-                promptText += `반드시 다음 JSON 스키마에 맞춰 응답해 주세요. 각 항목은 너무 짧지 않게 2~4문장으로 구체적이고 긍정적으로 작성하세요.`;
-
-                parts.push({ text: promptText });
-
-                if (state.left) {
-                    parts.push({
-                        inlineData: {
-                            mimeType: state.left.mimeType,
-                            data: state.left.base64
-                        }
-                    });
-                }
-                if (state.right) {
-                    parts.push({
-                        inlineData: {
-                            mimeType: state.right.mimeType,
-                            data: state.right.base64
-                        }
-                    });
-                }
-
-                const apiKey = "";
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-                const payload = {
-                    contents: [{ role: 'user', parts: parts }],
-                    generationConfig: {
-                        responseMimeType: "application/json",
-                        responseSchema: {
-                            type: "OBJECT",
-                            properties: {
-                                overall: { type: "STRING", description: "전체적인 손 모양과 인상" },
-                                lifeLine: { type: "STRING", description: "생명선 분석" },
-                                headLine: { type: "STRING", description: "두뇌선 분석" },
-                                heartLine: { type: "STRING", description: "감정선 분석" },
-                                fateLine: { type: "STRING", description: "운명선 분석" },
-                                summary: { type: "STRING", description: "총평" },
-                                advice: { type: "STRING", description: "짧은 한 줄 조언" }
-                            },
-                            required: ["overall", "lifeLine", "headLine", "heartLine", "fateLine", "summary", "advice"]
-                        }
+                    const proxyRes = await analyzeWithProxy();
+                    parsed = proxyRes.data;
+                    if (typeof proxyRes.remaining === 'number') {
+                        showToast(`분석 완료! 오늘 남은 무료 분석: ${proxyRes.remaining}회`);
                     }
-                };
+                }
 
-                const result = await fetchWithBackoff(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-
-                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!rawText) throw new Error('응답을 받지 못했습니다.');
-
-                const parsed = JSON.parse(rawText);
                 state.lastResult = parsed;
                 renderResult(parsed);
 
@@ -1120,7 +1310,24 @@
                 document.getElementById('loadingSection').classList.add('hidden');
                 document.getElementById('uploadSection').classList.remove('hidden');
                 document.getElementById('heroSection').classList.remove('hidden');
-                showToast('분석 중 일시적인 오류가 발생했습니다. 다시 시도해 주세요.');
+
+                if (userApiKey) {
+                    if (error.status === 400 || error.status === 401 || error.status === 403) {
+                        openApiKeyModal('입력하신 Gemini API 키가 유효하지 않거나 권한이 없습니다. 키를 다시 확인해 주세요.');
+                    } else if (error.status === 429) {
+                        showToast('입력하신 API 키의 요청 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.');
+                    } else {
+                        showToast('분석 중 일시적인 오류가 발생했습니다. 다시 시도해 주세요.');
+                    }
+                } else {
+                    if (error.status === 429) {
+                        openApiKeyModal(error.data?.message || '오늘의 무료 분석 한도가 모두 소진되었습니다. 본인 Gemini API 키를 입력하면 바로 계속 분석할 수 있어요!');
+                    } else if (error.status === 503) {
+                        openApiKeyModal(error.data?.message || '현재 서버 무료 분석이 준비 중입니다. 본인 Gemini API 키를 입력하면 바로 이용할 수 있어요.');
+                    } else {
+                        showToast(error.data?.message || '분석 중 일시적인 오류가 발생했습니다. 다시 시도해 주세요.');
+                    }
+                }
             } finally {
                 clearInterval(textInterval);
             }

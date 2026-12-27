@@ -644,7 +644,7 @@
                 <div class="flex items-center gap-1.5">
                     <button type="button" onclick="switchCamera()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-200 text-slate-700 font-medium flex items-center gap-1 transition-colors cursor-pointer">
                         <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                        <span id="facingLabel">후면 카메라</span>
+                        <span id="switchCameraLabel">전면으로 전환</span>
                     </button>
                     <button type="button" id="mirrorToggleBtn" onclick="toggleMirror()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-blue-50 text-slate-700 font-medium flex items-center gap-1 transition-colors cursor-pointer">
                         <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
@@ -681,6 +681,10 @@
                     <path d="M60 14C36 14 24 32 24 58C24 90 42 122 60 122C78 122 96 90 96 58C96 32 84 14 60 14Z" stroke="#34d399" stroke-width="2.2" stroke-dasharray="4 4"/>
                     <path d="M36 60H52M68 60H84M50 98H70" stroke="#6ee7b7" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 3"/>
                 </svg>
+                <!-- 현재 사용 중인 카메라 표시 -->
+                <div class="absolute bottom-3 inset-x-0 flex justify-center pointer-events-none">
+                    <span id="facingLabel" class="px-2.5 py-1 rounded-full bg-blue-600/90 text-white text-[11px] font-semibold">후면 카메라</span>
+                </div>
                 <!-- 얼굴 좌우 표시 (본인 기준, 거울모드에 따라 바뀜) -->
                 <div id="camFaceSides" class="hidden absolute bottom-3 inset-x-3 flex justify-between pointer-events-none text-white text-[11px] font-semibold">
                     <span id="camFaceSideL" class="px-2.5 py-1 rounded-full bg-slate-900/60">내 왼쪽</span>
@@ -1056,8 +1060,6 @@
             state.activeCameraHand = hand;
             const modal = document.getElementById('cameraModal');
             const badge = document.getElementById('cameraBadge');
-            const overlayLeft = document.getElementById('camOverlayLeft');
-            const overlayRight = document.getElementById('camOverlayRight');
             const overlayFace = document.getElementById('camOverlayFace');
 
             badge.textContent = `${SLOT_LABELS[hand]} 촬영`;
@@ -1065,8 +1067,6 @@
                 { left: 'bg-sky-100 text-sky-700', right: 'bg-indigo-100 text-indigo-700', face: 'bg-blue-100 text-blue-700' }[hand];
             document.getElementById('cameraGuideText').textContent =
                 hand === 'face' ? '가이드에 얼굴을 맞춰주세요' : '가이드에 손을 맞춰주세요';
-            overlayLeft.classList.toggle('hidden', hand !== 'left');
-            overlayRight.classList.toggle('hidden', hand !== 'right');
             overlayFace.classList.toggle('hidden', hand !== 'face');
             document.getElementById('camFaceSides').classList.toggle('hidden', hand !== 'face');
 
@@ -1088,12 +1088,7 @@
                 state.mediaStream = null;
             }
 
-            // 전면 카메라는 기본 거울모드 ON, 후면 카메라는 OFF
-            state.isMirrored = (state.facingMode === 'user');
-            applyMirrorUI();
-
-            document.getElementById('facingLabel').textContent =
-                state.facingMode === 'user' ? '전면 카메라' : '후면 카메라';
+            applyFacingUI();
 
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({
@@ -1101,6 +1096,12 @@
                     audio: false
                 });
                 state.mediaStream = stream;
+                // 요청과 다른 카메라가 열렸으면(후면 카메라가 없는 기기 등) 실제 카메라에 맞춰 표시
+                const actualFacing = stream.getVideoTracks()[0]?.getSettings().facingMode;
+                if ((actualFacing === 'user' || actualFacing === 'environment') && actualFacing !== state.facingMode) {
+                    state.facingMode = actualFacing;
+                    applyFacingUI();
+                }
                 const video = document.getElementById('cameraVideo');
                 video.srcObject = stream;
             } catch (err) {
@@ -1108,6 +1109,14 @@
                 showToast('카메라 권한이 없어 앨범 업로드로 전환합니다.');
                 triggerUpload(state.activeCameraHand);
             }
+        }
+
+        // 현재 카메라 표시와 기본 거울모드 반영 (전면: ON, 후면: OFF)
+        function applyFacingUI() {
+            const isFront = state.facingMode === 'user';
+            state.isMirrored = isFront;
+            applyMirrorUI();
+            document.getElementById('switchCameraLabel').textContent = isFront ? '후면으로 전환' : '전면으로 전환';
         }
 
         // 전/후면 카메라 전환
@@ -1130,6 +1139,15 @@
 
             video.style.transform = state.isMirrored ? 'scaleX(-1)' : 'scaleX(1)';
             mirrorStateText.textContent = state.isMirrored ? 'ON' : 'OFF';
+            document.getElementById('facingLabel').textContent =
+                (state.facingMode === 'user' ? '전면 카메라' : '후면 카메라') + (state.isMirrored ? ' · 거울 화면' : '');
+
+            // 거울 화면에서는 엄지 위치도 반대로 보이므로 손 가이드를 좌우로 바꿔 보여줌
+            const hand = state.activeCameraHand;
+            const thumbSide = state.isMirrored ? { left: 'right', right: 'left' }[hand] : hand;
+            document.getElementById('camOverlayLeft').classList.toggle('hidden', thumbSide !== 'left');
+            document.getElementById('camOverlayRight').classList.toggle('hidden', thumbSide !== 'right');
+
             // 거울 화면에서는 화면 왼쪽이 본인의 왼쪽, 거울이 아니면 반대
             document.getElementById('camFaceSideL').textContent = state.isMirrored ? '내 왼쪽' : '내 오른쪽';
             document.getElementById('camFaceSideR').textContent = state.isMirrored ? '내 오른쪽' : '내 왼쪽';
@@ -1332,7 +1350,7 @@
             document.getElementById('voiceShutterLabel').textContent = '음성 촬영';
         }
 
-        // 카메라 촬영 (손은 거울모드 상태에 맞춰 저장 이미지도 좌우 반전 반영)
+        // 카메라 촬영
         function capturePhoto() {
             const video = document.getElementById('cameraVideo');
             const canvas = document.getElementById('cameraCanvas');
@@ -1347,11 +1365,7 @@
             canvas.height = video.videoHeight;
             const ctx = canvas.getContext('2d');
 
-            // 얼굴은 화면만 거울처럼 보여주고, 저장은 항상 실제 방향으로 해 좌우가 바뀌지 않게 함
-            if (state.isMirrored && state.activeCameraHand !== 'face') {
-                ctx.translate(canvas.width, 0);
-                ctx.scale(-1, 1);
-            }
+            // 거울모드는 화면에만 적용하고, 저장은 항상 실제 방향으로 해 왼쪽과 오른쪽이 바뀌지 않게 함
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
             const dataUrl = canvas.toDataURL('image/jpeg', 0.85);

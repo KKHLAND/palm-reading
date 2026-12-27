@@ -356,12 +356,18 @@
                             <div class="absolute bottom-2.5 left-2.5 bg-slate-900/60 backdrop-blur-sm text-white text-[11px] font-medium px-2.5 py-1 rounded-full">
                                 얼굴 사진 등록됨
                             </div>
+                            <div class="absolute top-2.5 inset-x-2.5 flex justify-between pointer-events-none text-white text-[11px] font-semibold">
+                                <span class="px-2.5 py-1 rounded-full bg-slate-900/60">내 오른쪽</span>
+                                <span class="px-2.5 py-1 rounded-full bg-slate-900/60">내 왼쪽</span>
+                            </div>
                         </div>
                         <div class="flex gap-2">
                             <button type="button" onclick="openCamera('face')" class="flex-1 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition-colors">다시 촬영</button>
                             <button type="button" onclick="triggerUpload('face')" class="flex-1 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition-colors">사진 변경</button>
                             <button type="button" onclick="removeImage('face')" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition-colors">삭제</button>
                         </div>
+                        <button type="button" onclick="flipFaceImage()" class="mt-2 w-full py-2 rounded-xl bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold transition-colors cursor-pointer">사진 좌우 반전</button>
+                        <p class="text-[11px] text-slate-500 text-center mt-2">표시된 좌우가 실제와 다르면 눌러주세요. 거울처럼 저장된 셀카에서 생길 수 있어요.</p>
                     </div>
                 </div>
                 <p class="text-center text-xs text-slate-500 mt-3">사진은 이 앱에 저장되지 않으며, 분석을 위해 Google Gemini로 전송됩니다.</p>
@@ -650,6 +656,11 @@
                     <path d="M60 14C36 14 24 32 24 58C24 90 42 122 60 122C78 122 96 90 96 58C96 32 84 14 60 14Z" stroke="#60a5fa" stroke-width="2.2" stroke-dasharray="4 4"/>
                     <path d="M36 60H52M68 60H84M50 98H70" stroke="#93c5fd" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 3"/>
                 </svg>
+                <!-- 얼굴 좌우 표시 (본인 기준, 거울모드에 따라 바뀜) -->
+                <div id="camFaceSides" class="hidden absolute bottom-3 inset-x-3 flex justify-between pointer-events-none text-white text-[11px] font-semibold">
+                    <span id="camFaceSideL" class="px-2.5 py-1 rounded-full bg-slate-900/60">내 왼쪽</span>
+                    <span id="camFaceSideR" class="px-2.5 py-1 rounded-full bg-slate-900/60">내 오른쪽</span>
+                </div>
 
                 <!-- 음성 인식 대기 뱃지 -->
                 <div id="voiceListeningBadge" class="hidden absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-blue-600/90 backdrop-blur-sm text-white text-xs font-semibold flex items-center gap-2 shadow-lg">
@@ -938,6 +949,25 @@
             updateAnalyzeButton();
         }
 
+        // 얼굴 사진 좌우 반전 (거울처럼 저장된 셀카를 올린 경우)
+        function flipFaceImage() {
+            const original = state.face;
+            if (!original) return;
+            const img = new Image();
+            img.onload = function() {
+                if (state.face !== original) return;
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.translate(canvas.width, 0);
+                ctx.scale(-1, 1);
+                ctx.drawImage(img, 0, 0);
+                setHandImage('face', canvas.toDataURL('image/jpeg', 0.92), 'image/jpeg');
+            };
+            img.src = original.dataUrl;
+        }
+
         // 왼손·오른손 맞바꾸기
         function swapHands() {
             if (!state.left && !state.right) {
@@ -1011,6 +1041,7 @@
             overlayLeft.classList.toggle('hidden', hand !== 'left');
             overlayRight.classList.toggle('hidden', hand !== 'right');
             overlayFace.classList.toggle('hidden', hand !== 'face');
+            document.getElementById('camFaceSides').classList.toggle('hidden', hand !== 'face');
 
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 showToast('이 브라우저에서는 카메라를 직접 열 수 없어 앨범 업로드를 엽니다.');
@@ -1072,6 +1103,9 @@
 
             video.style.transform = state.isMirrored ? 'scaleX(-1)' : 'scaleX(1)';
             mirrorStateText.textContent = state.isMirrored ? 'ON' : 'OFF';
+            // 거울 화면에서는 화면 왼쪽이 본인의 왼쪽, 거울이 아니면 반대
+            document.getElementById('camFaceSideL').textContent = state.isMirrored ? '내 왼쪽' : '내 오른쪽';
+            document.getElementById('camFaceSideR').textContent = state.isMirrored ? '내 오른쪽' : '내 왼쪽';
 
             if (state.isMirrored) {
                 mirrorBtn.classList.add('bg-indigo-50', 'border-indigo-300', 'text-indigo-700');
@@ -1271,7 +1305,7 @@
             document.getElementById('voiceShutterLabel').textContent = '음성 촬영';
         }
 
-        // 카메라 촬영 (거울모드 상태에 맞춰 저장 이미지도 좌우 반전 반영)
+        // 카메라 촬영 (손은 거울모드 상태에 맞춰 저장 이미지도 좌우 반전 반영)
         function capturePhoto() {
             const video = document.getElementById('cameraVideo');
             const canvas = document.getElementById('cameraCanvas');
@@ -1286,7 +1320,8 @@
             canvas.height = video.videoHeight;
             const ctx = canvas.getContext('2d');
 
-            if (state.isMirrored) {
+            // 얼굴은 화면만 거울처럼 보여주고, 저장은 항상 실제 방향으로 해 좌우가 바뀌지 않게 함
+            if (state.isMirrored && state.activeCameraHand !== 'face') {
                 ctx.translate(canvas.width, 0);
                 ctx.scale(-1, 1);
             }
@@ -1501,6 +1536,7 @@
             const promptText =
                 `당신은 친절하고 통찰력 있는 관상 전문가입니다. 아래에 제공된 얼굴 사진을 자세히 관찰하고 전통 관상학의 관점에서 한국어로 재미있고 따뜻하게 풀이해 주세요.\n` +
                 `이마, 눈과 눈썹, 코, 입과 턱의 모양과 전체적인 조화를 살펴 설명해 주세요.\n` +
+                `사진은 거울처럼 반전되지 않은 실제 방향입니다. 따라서 사진의 오른편이 본인의 왼쪽 얼굴이고, 사진의 왼편이 본인의 오른쪽 얼굴입니다. 왼쪽과 오른쪽은 반드시 본인 기준으로 표기하고, 양쪽 눈과 눈썹에 차이가 보이면 구분해 설명해 주세요.\n` +
                 `외모를 평가하거나 깎아내리지 말고, 인물의 신원·나이·인종·건강 상태를 추측하지 마세요.\n` +
                 `얼굴이 없거나 잘 보이지 않는 사진이면 지어내지 말고, 각 항목에 정면 얼굴 사진으로 다시 시도해 달라고 안내해 주세요.\n` +
                 `반드시 다음 JSON 스키마에 맞춰 응답해 주세요. 각 항목은 너무 짧지 않게 2~4문장으로 구체적이고 긍정적으로 작성하세요.`;

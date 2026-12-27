@@ -21,6 +21,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <script>
+        // 테마 변수(아래 :root)를 가리키는 색상 단계
+        const themeShades = (name) => Object.fromEntries(
+            [50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map((shade) => [shade, `rgb(var(--${name}-${shade}) / <alpha-value>)`])
+        );
         tailwind.config = {
             theme: {
                 extend: {
@@ -28,6 +32,10 @@
                         sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
                     },
                     colors: {
+                        blue: themeShades('blue'),
+                        indigo: themeShades('indigo'),
+                        sky: themeShades('sky'),
+                        cyan: themeShades('cyan'),
                         brand: {
                             50: '#eff6ff',
                             100: '#dbeafe',
@@ -42,9 +50,9 @@
                         }
                     },
                     boxShadow: {
-                        'soft': '0 10px 40px -10px rgba(37, 99, 235, 0.08)',
-                        'card': '0 4px 20px -2px rgba(30, 58, 138, 0.06)',
-                        'glow': '0 0 25px rgba(59, 130, 246, 0.25)',
+                        'soft': '0 10px 40px -10px rgb(var(--blue-600) / 0.08)',
+                        'card': '0 4px 20px -2px rgb(var(--blue-900) / 0.06)',
+                        'glow': '0 0 25px rgb(var(--blue-500) / 0.25)',
                     }
                 }
             }
@@ -52,8 +60,25 @@
     </script>
 
     <style>
+        /* 테마 색상 (RGB). 손금은 블루, 관상은 그린이며 blue/indigo/sky/cyan 클래스가 이 값을 사용한다. */
+        :root {
+            --blue-50: 239 246 255; --blue-100: 219 234 254; --blue-200: 191 219 254; --blue-300: 147 197 253; --blue-400: 96 165 250; --blue-500: 59 130 246; --blue-600: 37 99 235; --blue-700: 29 78 216; --blue-800: 30 64 175; --blue-900: 30 58 138;
+            --indigo-50: 238 242 255; --indigo-100: 224 231 255; --indigo-200: 199 210 254; --indigo-300: 165 180 252; --indigo-400: 129 140 248; --indigo-500: 99 102 241; --indigo-600: 79 70 229; --indigo-700: 67 56 202; --indigo-800: 55 48 163; --indigo-900: 49 46 129;
+            --sky-50: 240 249 255; --sky-100: 224 242 254; --sky-200: 186 230 253; --sky-300: 125 211 252; --sky-400: 56 189 248; --sky-500: 14 165 233; --sky-600: 2 132 199; --sky-700: 3 105 161; --sky-800: 7 89 133; --sky-900: 12 74 110;
+            --cyan-50: 236 254 255; --cyan-100: 207 250 254; --cyan-200: 165 243 252; --cyan-300: 103 232 249; --cyan-400: 34 211 238; --cyan-500: 6 182 212; --cyan-600: 8 145 178; --cyan-700: 14 116 144; --cyan-800: 21 94 117; --cyan-900: 22 78 99;
+            --page-bg: linear-gradient(135deg, #f0f7ff 0%, #f8faff 50%, #eef2ff 100%);
+        }
+        /* 흰 글자가 잘 읽히도록 500 이상은 한 단계 진한 그린을 사용 */
+        :root[data-theme="face"] {
+            --blue-50: 236 253 245; --blue-100: 209 250 229; --blue-200: 167 243 208; --blue-300: 110 231 183; --blue-400: 52 211 153; --blue-500: 5 150 105; --blue-600: 4 120 87; --blue-700: 6 95 70; --blue-800: 6 78 59; --blue-900: 2 44 34;
+            --indigo-50: 240 253 250; --indigo-100: 204 251 241; --indigo-200: 153 246 228; --indigo-300: 94 234 212; --indigo-400: 45 212 191; --indigo-500: 13 148 136; --indigo-600: 15 118 110; --indigo-700: 17 94 89; --indigo-800: 19 78 74; --indigo-900: 4 47 46;
+            --sky-50: 240 253 244; --sky-100: 220 252 231; --sky-200: 187 247 208; --sky-300: 134 239 172; --sky-400: 74 222 128; --sky-500: 22 163 74; --sky-600: 21 128 61; --sky-700: 22 101 52; --sky-800: 20 83 45; --sky-900: 5 46 22;
+            --cyan-50: 240 253 250; --cyan-100: 204 251 241; --cyan-200: 153 246 228; --cyan-300: 94 234 212; --cyan-400: 45 212 191; --cyan-500: 13 148 136; --cyan-600: 15 118 110; --cyan-700: 17 94 89; --cyan-800: 19 78 74; --cyan-900: 4 47 46;
+            --page-bg: linear-gradient(135deg, #effdf5 0%, #f8fefb 50%, #ecfdf8 100%);
+        }
+
         body {
-            background: linear-gradient(135deg, #f0f7ff 0%, #f8faff 50%, #eef2ff 100%);
+            background: var(--page-bg);
             min-height: 100vh;
             -webkit-tap-highlight-color: transparent;
         }
@@ -80,8 +105,8 @@
 
         /* 드래그 오버 효과 */
         .drag-active {
-            border-color: #2563eb !important;
-            background-color: #eff6ff !important;
+            border-color: rgb(var(--blue-600)) !important;
+            background-color: rgb(var(--blue-50)) !important;
             transform: scale(1.01);
         }
 
@@ -93,11 +118,11 @@
             background: #f1f5f9;
         }
         ::-webkit-scrollbar-thumb {
-            background: #bfdbfe;
+            background: rgb(var(--blue-200));
             border-radius: 9999px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #60a5fa;
+            background: rgb(var(--blue-400));
         }
     </style>
 </head>
@@ -325,12 +350,12 @@
                     <div id="faceEmpty" class="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-blue-200/80 rounded-2xl bg-blue-50/30 p-6 min-h-[260px] transition-colors">
                         <div class="relative w-32 h-36 mb-4 flex items-center justify-center">
                             <svg class="w-full h-full drop-shadow-sm" viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                <path d="M60 14C36 14 24 32 24 58C24 90 42 122 60 122C78 122 96 90 96 58C96 32 84 14 60 14Z" stroke="#60a5fa" stroke-width="2.5" fill="#eff6ff" fill-opacity="0.7"/>
-                                <path d="M37 53Q44 48 51 52M69 52Q76 48 83 53" stroke="#3b82f6" stroke-width="2" stroke-linecap="round"/>
-                                <path d="M38 63Q44 58 50 63Q44 67 38 63ZM70 63Q76 58 82 63Q76 67 70 63Z" stroke="#3b82f6" stroke-width="1.8" stroke-linejoin="round"/>
-                                <path d="M60 62V80M54 83Q60 88 66 83" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round"/>
-                                <path d="M48 98Q60 106 72 98" stroke="#3b82f6" stroke-width="2" stroke-linecap="round"/>
-                                <path d="M30 44H90M30 74H46M74 74H90" stroke="#93c5fd" stroke-width="1.2" stroke-dasharray="3 3"/>
+                                <path d="M60 14C36 14 24 32 24 58C24 90 42 122 60 122C78 122 96 90 96 58C96 32 84 14 60 14Z" stroke="#34d399" stroke-width="2.5" fill="#ecfdf5" fill-opacity="0.7"/>
+                                <path d="M37 53Q44 48 51 52M69 52Q76 48 83 53" stroke="#059669" stroke-width="2" stroke-linecap="round"/>
+                                <path d="M38 63Q44 58 50 63Q44 67 38 63ZM70 63Q76 58 82 63Q76 67 70 63Z" stroke="#059669" stroke-width="1.8" stroke-linejoin="round"/>
+                                <path d="M60 62V80M54 83Q60 88 66 83" stroke="#34d399" stroke-width="1.8" stroke-linecap="round"/>
+                                <path d="M48 98Q60 106 72 98" stroke="#059669" stroke-width="2" stroke-linecap="round"/>
+                                <path d="M30 44H90M30 74H46M74 74H90" stroke="#6ee7b7" stroke-width="1.2" stroke-dasharray="3 3"/>
                             </svg>
                         </div>
                         <p class="text-sm font-semibold text-slate-700 mb-1">얼굴 정면 사진을 올려주세요</p>
@@ -425,7 +450,7 @@
             <div class="max-w-md mx-auto bg-white rounded-3xl p-8 shadow-soft border border-blue-100 text-center">
                 <div class="relative w-32 h-36 mx-auto mb-6 rounded-2xl bg-blue-50 border border-blue-200 overflow-hidden flex items-center justify-center">
                     <!-- 스캔 라인 -->
-                    <div class="absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-blue-500 to-transparent shadow-[0_0_12px_#3b82f6] animate-scan"></div>
+                    <div class="absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-blue-500 to-transparent shadow-[0_0_12px_rgb(var(--blue-500))] animate-scan"></div>
                     <!-- 손 아이콘 -->
                     <svg data-mode="palm" class="w-16 h-16 text-blue-500/70" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"></path>
@@ -653,8 +678,8 @@
 
                 <!-- 얼굴 오버레이 -->
                 <svg id="camOverlayFace" class="hidden absolute inset-0 w-4/5 h-4/5 m-auto pointer-events-none opacity-85" viewBox="0 0 120 140" fill="none">
-                    <path d="M60 14C36 14 24 32 24 58C24 90 42 122 60 122C78 122 96 90 96 58C96 32 84 14 60 14Z" stroke="#60a5fa" stroke-width="2.2" stroke-dasharray="4 4"/>
-                    <path d="M36 60H52M68 60H84M50 98H70" stroke="#93c5fd" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 3"/>
+                    <path d="M60 14C36 14 24 32 24 58C24 90 42 122 60 122C78 122 96 90 96 58C96 32 84 14 60 14Z" stroke="#34d399" stroke-width="2.2" stroke-dasharray="4 4"/>
+                    <path d="M36 60H52M68 60H84M50 98H70" stroke="#6ee7b7" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 3"/>
                 </svg>
                 <!-- 얼굴 좌우 표시 (본인 기준, 거울모드에 따라 바뀜) -->
                 <div id="camFaceSides" class="hidden absolute bottom-3 inset-x-3 flex justify-between pointer-events-none text-white text-[11px] font-semibold">
@@ -670,7 +695,7 @@
 
                 <!-- 카운트다운 오버레이 -->
                 <div id="countdownOverlay" class="hidden absolute inset-0 bg-slate-900/35 backdrop-blur-[1px] flex flex-col items-center justify-center pointer-events-none">
-                    <span id="countdownNumber" class="text-8xl font-extrabold text-white drop-shadow-[0_4px_20px_rgba(37,99,235,0.9)] animate-pulse">3</span>
+                    <span id="countdownNumber" class="text-8xl font-extrabold text-white drop-shadow-[0_4px_20px_rgb(var(--blue-600)/0.9)] animate-pulse">3</span>
                     <span class="mt-2 text-sm font-semibold text-blue-100 bg-slate-900/60 px-3 py-1 rounded-full">흔들리지 않게 유지하세요</span>
                 </div>
 
@@ -832,6 +857,8 @@
         // 손금 / 관상 모드 전환
         function setMode(mode) {
             state.mode = mode;
+            document.documentElement.dataset.theme = mode; // 손금: 블루, 관상: 그린
+            document.querySelector('meta[name="theme-color"]').content = mode === 'face' ? '#047857' : '#2563eb';
             document.querySelectorAll('[data-mode]').forEach(el => {
                 el.classList.toggle('hidden', el.dataset.mode !== mode);
             });

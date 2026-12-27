@@ -1,7 +1,7 @@
 {
-  "name": "팜리딩 - AI 손금 분석기",
+  "name": "팜리딩 - AI 손금·관상 분석기",
   "short_name": "팜리딩",
-  "description": "왼손(선천운)과 오른손(후천운)을 AI로 분석해 주는 손금 분석기 웹 앱",
+  "description": "손바닥과 얼굴 사진을 AI로 풀이해 주는 손금·관상 분석기 웹 앱",
   "lang": "ko",
   "start_url": "/",
   "scope": "/",

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>팜리딩 - AI 손금·관상 분석기</title>
     <!-- PWA / 홈 화면 추가 설정 -->
-    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
     <meta name="theme-color" content="#2563eb">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -796,6 +796,36 @@
                     저장하고 사용하기
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- 안드로이드 설치 안내 모달 (브라우저가 설치 창을 제공하지 않을 때) -->
+    <div id="androidInstallModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onclick="if (event.target === this) closeAndroidInstallModal()">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-blue-100 fade-in-up text-center">
+            <img src="/icons/apple-touch-icon.png" alt="팜리딩 아이콘" class="w-16 h-16 rounded-2xl mx-auto mb-3 shadow-md">
+            <h2 class="text-lg font-bold text-slate-900 mb-1">팜리딩 앱 설치</h2>
+            <p class="text-xs text-slate-500 mb-4 leading-relaxed">다른 앱 안에서 링크를 열었다면 설치할 수 없어요.<br>Chrome에서 열어 설치해 주세요.</p>
+            <ol class="text-left text-xs text-slate-700 bg-blue-50/70 border border-blue-100 rounded-2xl p-4 space-y-2.5 mb-3">
+                <li class="flex items-start gap-2">
+                    <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
+                    <span>아래 <strong>Chrome에서 열기</strong>를 눌러주세요.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
+                    <span>화면 위쪽의 <strong>앱 설치</strong>를 다시 눌러주세요.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">3</span>
+                    <span>설치 창이 안 뜨면 Chrome 메뉴(⋮)에서 <strong>홈 화면에 추가</strong>를 선택하세요.</span>
+                </li>
+            </ol>
+            <p class="text-[11px] text-slate-500 mb-4 leading-relaxed">이미 설치했다면 휴대폰의 앱 목록에서 팜리딩을 찾아보세요.</p>
+            <a id="openInChromeLink" href="#" class="block w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-sm font-semibold shadow-sm transition-all cursor-pointer">
+                Chrome에서 열기
+            </a>
+            <button type="button" onclick="closeAndroidInstallModal()" class="w-full mt-2 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-colors cursor-pointer">
+                닫기
+            </button>
         </div>
     </div>
 
@@ -1785,6 +1815,10 @@
             return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
         }
 
+        function isAndroidDevice() {
+            return /android/i.test(window.navigator.userAgent);
+        }
+
         function updateInstallButtonUI() {
             const btn = document.getElementById('installAppBtn');
             if (!btn) return;
@@ -1792,7 +1826,8 @@
                 btn.classList.add('hidden');
                 return;
             }
-            if (deferredInstallPrompt || isIosDevice()) {
+            // 휴대폰에서는 설치 창을 띄울 수 없는 브라우저(앱 안의 화면 등)에서도 버튼을 보여주고 방법을 안내
+            if (deferredInstallPrompt || isIosDevice() || isAndroidDevice()) {
                 btn.classList.remove('hidden');
             }
         }
@@ -1812,7 +1847,18 @@
                 document.getElementById('iosInstallModal').classList.remove('hidden');
                 return;
             }
+            if (isAndroidDevice()) {
+                const { host, pathname, protocol } = window.location;
+                document.getElementById('openInChromeLink').href =
+                    `intent://${host}${pathname}#Intent;scheme=${protocol.replace(':', '')};package=com.android.chrome;end`;
+                document.getElementById('androidInstallModal').classList.remove('hidden');
+                return;
+            }
             showToast('브라우저 메뉴에서 "홈 화면에 추가" 또는 "앱 설치"를 선택해 주세요.');
+        }
+
+        function closeAndroidInstallModal() {
+            document.getElementById('androidInstallModal').classList.add('hidden');
         }
 
         function closeIosInstallModal() {

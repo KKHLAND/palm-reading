@@ -4,6 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>팜리딩 - AI 손금·관상 분석기</title>
+    <meta name="description" content="손바닥이나 얼굴 사진을 올리면 AI가 손금과 관상을 재미있게 풀이해 드려요.">
+    <!-- 공유 설정: 카카오톡 등의 링크 미리보기에 쓰이고, 공유 버튼은 canonical 주소를 보낸다 -->
+    <link rel="canonical" href="https://palm-reading-psi.vercel.app/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="팜리딩">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:url" content="https://palm-reading-psi.vercel.app/">
+    <meta property="og:title" content="팜리딩 - AI 손금·관상 분석기">
+    <meta property="og:description" content="손바닥이나 얼굴 사진을 올리면 AI가 손금과 관상을 재미있게 풀이해 드려요.">
+    <meta property="og:image" content="https://palm-reading-psi.vercel.app/icons/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
     <!-- PWA / 홈 화면 추가 설정 -->
     <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
     <meta name="theme-color" content="#2563eb">
@@ -110,6 +123,12 @@
             transform: scale(1.01);
         }
 
+        /* 좁은 화면에서 '앱 설치'까지 보일 때는 공유 버튼을 아이콘만 표시 */
+        @media (max-width: 419px) {
+            #installAppBtn:not(.hidden) ~ #shareAppBtn { padding: 0.5rem; }
+            #installAppBtn:not(.hidden) ~ #shareAppBtn span { display: none; }
+        }
+
         /* 커스텀 스크롤바 */
         ::-webkit-scrollbar {
             width: 8px;
@@ -138,22 +157,28 @@
                     </svg>
                 </div>
                 <div>
-                    <span class="font-bold text-lg tracking-tight bg-gradient-to-r from-blue-700 to-indigo-700 bg-clip-text text-transparent">팜리딩</span>
+                    <span class="font-bold text-lg tracking-tight whitespace-nowrap bg-gradient-to-r from-blue-700 to-indigo-700 bg-clip-text text-transparent">팜리딩</span>
                     <span class="hidden sm:inline-block ml-1.5 text-xs font-medium text-blue-500 bg-blue-50 px-2 py-0.5 rounded-full">AI 손금·관상 분석기</span>
                 </div>
             </div>
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-1.5 sm:gap-2.5">
                 <div class="hidden sm:flex text-xs font-medium text-slate-500 items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
                     <span>재미로 보는 AI 관상·수상</span>
                 </div>
-                <button type="button" id="installAppBtn" onclick="triggerInstallApp()" class="hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-sm transition-all cursor-pointer">
+                <button type="button" id="installAppBtn" onclick="triggerInstallApp()" class="hidden inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-sm transition-all cursor-pointer">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
                     </svg>
                     <span>앱 설치</span>
                 </button>
-                <button type="button" id="apiKeyHeaderBtn" onclick="openApiKeyModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 transition-colors cursor-pointer">
+                <button type="button" id="shareAppBtn" onclick="shareApp()" aria-label="앱 공유하기" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold border border-blue-200 bg-white text-blue-700 hover:bg-blue-50 transition-colors cursor-pointer whitespace-nowrap">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342a3 3 0 100-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                    </svg>
+                    <span>공유</span>
+                </button>
+                <button type="button" id="apiKeyHeaderBtn" onclick="openApiKeyModal()" class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 transition-colors cursor-pointer">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
                     </svg>
@@ -1437,11 +1462,11 @@
             const hasKey = Boolean(getUserApiKey());
 
             if (hasKey) {
-                btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer';
+                btn.className = 'inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer';
                 label.textContent = '내 키 사용 중';
                 if (clearBtn) clearBtn.classList.remove('hidden');
             } else {
-                btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 transition-colors cursor-pointer';
+                btn.className = 'inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 transition-colors cursor-pointer';
                 label.textContent = 'API 키 설정';
                 if (clearBtn) clearBtn.classList.add('hidden');
             }
@@ -1760,7 +1785,24 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // 결과 복사 (document.execCommand 사용)
+        // 클립보드에 복사하고 성공 여부를 반환 (document.execCommand 사용)
+        function copyText(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                return document.execCommand('copy');
+            } catch (e) {
+                return false;
+            } finally {
+                document.body.removeChild(ta);
+            }
+        }
+
+        // 결과 복사
         function copyResult() {
             if (!state.lastResult) return;
             const d = state.lastResult;
@@ -1774,19 +1816,28 @@
                          `● 총평\n${d.summary}\n\n` +
                          `● 한 줄 조언: "${d.advice}"`;
 
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                document.execCommand('copy');
-                showToast('분석 결과가 클립보드에 복사되었습니다.');
-            } catch (e) {
-                showToast('복사에 실패했습니다.');
+            showToast(copyText(text) ? '분석 결과가 클립보드에 복사되었습니다.' : '복사에 실패했습니다.');
+        }
+
+        // 앱 링크 공유 (휴대폰의 공유 창에서 카카오톡 등을 선택)
+        async function shareApp() {
+            const url = document.querySelector('link[rel="canonical"]').href;
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: '팜리딩 - AI 손금·관상 분석기',
+                        text: '사진 한 장으로 보는 AI 손금·관상, 재미로 한번 해보세요!',
+                        url
+                    });
+                    return;
+                } catch (e) {
+                    // 사용자가 공유 창을 닫았거나 이미 열려 있는 경우
+                    if (e.name === 'AbortError' || e.name === 'InvalidStateError') return;
+                }
             }
-            document.body.removeChild(ta);
+            showToast(copyText(url)
+                ? '앱 링크를 복사했습니다. 카카오톡 등에 붙여넣어 주세요.'
+                : `이 주소를 공유해 주세요: ${url}`);
         }
 
         // 앱 초기화 (다시 보기)
